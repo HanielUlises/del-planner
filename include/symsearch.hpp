@@ -50,10 +50,11 @@ struct Options {
     std::size_t max_nodes = 0;
     Deadline    deadline  = Deadline::max();
     bool        helpful   = true;
-    // Symbolic nodes stop generating successors at the first one whose h is
-    // below the parent's, and the parent returns to the open list to resume
-    // after that action. Fewer contractions where most actions improve h;
-    // a different search from the explicit planner's GBFS.
+    // When set, a symbolic node generates successors only until one has a
+    // lower h than the node itself; the node is then pushed back on the open
+    // list and later continues with the next action. This saves contractions
+    // when most actions improve h, and changes the order of expansion with
+    // respect to the GBFS of the explicit planner.
     bool        first_improvement = false;
 };
 

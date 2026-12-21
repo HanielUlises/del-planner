@@ -16,10 +16,11 @@
 //     events after which literal ℓ holds (it is a precondition conjunct not
 //     overwritten, or a postcondition), gains [j]ℓ under pre(e) ∧ case condition.
 //
-// So seeing an event fully teaches its preconditions, seeing it partially
-// teaches only what all indistinguishable events share, and not seeing it
-// (nil) teaches nothing. A fact holds initially if it holds at some designated
-// world, which keeps the estimate meaningful inside sensing branches.
+// An agent that observes an event fully learns its preconditions; one that
+// observes it partially learns the literals common to the events it confuses
+// it with; an oblivious agent (nil) learns nothing. Initial facts are those
+// true at one or more designated worlds, so that the estimate still varies
+// between the branches of a sensing action.
 //
 // Preconditions compile to one And/Or DAG shared across actions through formula
 // interning; facts and operators that cannot reach the goal are dropped.

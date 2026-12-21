@@ -1,28 +1,40 @@
 # del-planner
 
-Planner for Dynamic Epistemic Logic (DEL) tasks over $S5_n$ and $KD45_n$ frames, written in C++23 at UNAM–FI (Artificial Intelligence Microsoft Lab). The version entered in the International Epistemic Planning Competition (IεPC 2026), Basic and Intermediate tracks, under the name Aletheia, is kept at [ipc2026-epistemic/Aletheia](https://github.com/ipc2026-epistemic/Aletheia).
-
 [![Release](https://github.com/HanielUlises/del-planner/actions/workflows/release.yml/badge.svg)](https://github.com/HanielUlises/del-planner/actions/workflows/release.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-blue.svg)](https://en.cppreference.com/w/cpp/23)
-[![ICAPS 2026](https://img.shields.io/badge/ICAPS-2026%20Workshop-orange.svg)](https://www.icaps-conference.org/)
 
-A search state is a multi-pointed Kripke model. Expanding a node applies a product update, contracts the result up to bisimulation and evaluates modal formulas on it; most of the running time goes to these three steps.
+del-planner is a planner for tasks in Dynamic Epistemic Logic (DEL) over $S5_n$ and $KD45_n$ frames, written in C++23 at UNAM–FI (Artificial Intelligence Microsoft Lab). The version entered in the International Epistemic Planning Competition (IεPC 2026), in the Basic and Intermediate tracks, under the name Aletheia, is preserved at [ipc2026-epistemic/Aletheia](https://github.com/ipc2026-epistemic/Aletheia).
 
-## Design
+## Overview
 
-- **Successor-set tables.** Each agent maps every world to one of the model's distinct successor sets, stored once as a sorted list. On K45 frames the sets of one agent are pairwise equal or disjoint, so a model takes $O(\lvert Ag\rvert \cdot \lvert W\rvert)$ space and $[i]\varphi$ is decided once per set.
-- **Satisfaction sets.** For each subformula the model checker computes the set of worlds where it holds, as a bit set, over the whole model at once. Formulas are hash-consed, so results are shared by every occurrence in the task. Common knowledge is one greatest fixed point.
-- **Canonical contraction.** Bisimulation contraction numbers worlds by the structure of the model alone. Bisimilar states serialise to the same bytes, and the closed list stores 128-bit fingerprints.
-- **Search.** Greedy best-first search, enforced hill climbing, and iterative-deepening AND-OR search for sensing actions. The AND-OR memo of solved and refuted states persists across iterations, and an iteration that never reaches its depth bound proves the task unsolvable.
-- **Heuristics.** Goal-decomposition estimates (`ug`, `ed`, `ks`) and a relaxation over knowledge literals (`kadd`, `kff`). A rule table over task features picks the heuristic and the search algorithm; it is read at run time.
-- **Symbolic states.** With `--symbolic`, large states are held as BDDs, as in the knowledge structures of SMCDEL, and are updated, contracted and compared exactly within the same search.
+A planning task consists of an initial multi-pointed Kripke model, a set of event models and a modal goal formula. The search space is therefore a space of Kripke models, and the expansion of a single node involves three operations whose cost grows with the size of the model: the product update with an event model, the contraction of the result up to bisimulation, and the evaluation of preconditions, guards and goals on the contracted model. The implementation is organised around making each of these operations cheap.
 
-## Results
+## Representation and model checking
 
-Compared with the previous implementation, the largest solved instance went from 151 s and 21 GB to 40 ms and 7.3 MB, and AND-OR iteration throughput on an unsolved instance rose by a factor of 19.8. On IεPC hard gossip (impostor, KD45) the explicit engine solves up to 16 agents; the symbolic engine solves 32 agents ($1.2 \cdot 10^{11}$ worlds) in 77 s and 0.5 GB.
+Each agent maps every world to one of the distinct successor sets of the model, and each such set is stored once as a sorted list of worlds. On K45 frames, which include $S5$ and $KD45$, two successor sets of the same agent are either equal or disjoint, so the size of a model is linear in the number of worlds for each agent. Both the product update with K45 event relations and the bisimulation quotient preserve this property, and the representation remains linear throughout a search.
 
-## Build and run
+Formulas are hash-consed, so that structurally equal formulas share one identifier. The model checker computes, for each subformula, the set of worlds at which it holds, represented as a bit set and computed bottom-up over the whole model. The resulting table is shared by every occurrence of a subformula among the preconditions, observability guards and goal conjuncts of a task. A box modality is decided once per successor set, and common knowledge is computed as a single greatest fixed point.
+
+## Contraction and duplicate detection
+
+Contraction first restricts the model to the worlds reachable from the designated ones and then refines a partition in rounds, assigning class identifiers in an order that depends only on the structure of the model. The quotient is numbered by those identifiers. As a consequence, bisimilar states produce identical byte images, and the closed list identifies a state by a 128-bit fingerprint of that image.
+
+## Search and heuristics
+
+Three search algorithms are available: greedy best-first search, enforced hill climbing, and an iterative-deepening AND-OR search that produces conditional plans for tasks with sensing actions. The AND-OR search keeps its tables of solved and refuted states across iterations, and it reports a task as unsolvable when an iteration completes without any branch having been cut by the depth bound.
+
+The heuristics comprise goal-decomposition estimates (`ug`, `ed`, `ks`) and two estimates derived from a relaxation over knowledge literals (`kadd`, `kff`). The choice of heuristic and search algorithm for a given task is made by a table of rules over features of the task, which is read at run time and can be changed without recompiling.
+
+When the option `--symbolic` is given, states that are too large to store explicitly are represented by binary decision diagrams, following the knowledge structures of SMCDEL. Symbolic states are updated, contracted and compared exactly, and they share the open and closed lists of the explicit search.
+
+## Performance
+
+Measured against the previous implementation on the same benchmark set, the largest solved instance went from 151 s and 21 GB of resident memory to 40 ms and 7.3 MB, and the iteration throughput of the AND-OR search on an unsolved instance increased by a factor of 19.8. The complete measurements are reported in [docs/evaluation.md](docs/evaluation.md).
+
+## Building and running
+
+The planner requires a C++23 compiler, CMake 3.16 or later, and nlohmann/json.
 
 ```sh
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
@@ -30,19 +42,11 @@ cmake --build build -j"$(nproc)"
 build/epistemic_planner --task <task.json> --plan <plan.json>
 ```
 
-Requires a C++23 compiler, CMake 3.16 or later and nlohmann/json.
-
-## Documentation
-
-- [docs/usage.md](docs/usage.md): requirements, options, the rule table, use as a library.
-- [docs/evaluation.md](docs/evaluation.md): measurements.
-- [docs/symbolic.md](docs/symbolic.md): the BDD representation.
-- [docs/kd45.md](docs/kd45.md): doxastic domains and seriality repair.
+The available options, the rule table and the use of the planner as a library are described in [docs/usage.md](docs/usage.md). The symbolic representation is documented in [docs/symbolic.md](docs/symbolic.md), and the treatment of doxastic domains and seriality repair in [docs/kd45.md](docs/kd45.md).
 
 ## Limitations
 
-- The bound on $\lvert W\rvert \cdot \lvert E\rvert$ is checked before preconditions are applied and prunes branches outright, so greedy search and hill climbing are incomplete.
-- Successor generation runs on one thread.
+The bound on the size of a product update is checked against $\lvert W\rvert \cdot \lvert E\rvert$ before preconditions are applied, and branches that exceed it are discarded rather than deferred. Greedy best-first search and enforced hill climbing are therefore incomplete. Successor generation is currently performed on a single thread.
 
 ## License
 
