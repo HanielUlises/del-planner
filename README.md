@@ -46,7 +46,7 @@ The available options, the rule table and the use of the planner as a library ar
 
 ## Limitations
 
-The bound on the size of a product update is checked against $\lvert W\rvert \cdot \lvert E\rvert$ before preconditions are applied, and branches that exceed it are discarded rather than deferred. Greedy best-first search and enforced hill climbing are therefore incomplete. Successor generation is currently performed on a single thread.
+The bound on the size of a product update is checked against $\lvert W\rvert \cdot \lvert E\rvert$ before preconditions are applied, and branches that exceed it are discarded without being deferred. Greedy best-first search and enforced hill climbing are therefore incomplete. Successor generation is currently performed on a single thread.
 
 ## License
 
