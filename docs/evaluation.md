@@ -1,7 +1,8 @@
 # Evaluation
 
-Measured results for the implementation described in the [main README](../README.md).
-Section references below (§n) point into that document. The doxastic (KD45)
+Measured results for the planner in the [README](../README.md).
+Section references below (§n) point into the [design notes](https://github.com/HanielUlises/del-planner/blob/0411770/README.md), the longer
+README of commit 0411770. The doxastic (KD45)
 instances are reported separately in [kd45.md](kd45.md).
 
 Measured on the local benchmark suite, GCC 11.4, `-O3` with LTO, single core.
@@ -75,7 +76,7 @@ numbering-sensitive hash missed most duplicates.
 ## Heuristics across the suite
 
 The heuristic comparison and the Gossip scaling argument live in §8.2 of the
-main README, because they support a claim about where the planner's cost
+design notes, because they support a claim about where the planner's cost
 actually sits rather than reporting a speedup. The short version: on Gossip
 scaled from 5 to 7 agents every heuristic expands exactly the plan length, so
 search cost grows two orders of magnitude while expansions stay optimal.
